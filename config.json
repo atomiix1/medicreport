@@ -15,7 +15,7 @@
         },
         {
           "id":"age",
-          "type":"slider",
+          "type":"number",
           "label":"Edad",
           "min":0,
           "max":100,

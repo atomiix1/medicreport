@@ -20,13 +20,15 @@ function render(){
         s.onchange=()=>{state[f.id]=s.value;update();}
         row.append(f.label,document.createElement("br"),s);
       }
-      if(f.type==="slider"){
-        const l=document.createElement("span");
+      if(f.type==="number"){
         const i=document.createElement("input");
-        i.type="range";i.min=f.min;i.max=f.max;i.value=f.default;
-        state[f.id]=i.value;l.textContent=i.value;
-        i.oninput=()=>{l.textContent=i.value;state[f.id]=i.value;update();}
-        row.append(f.label,document.createElement("br"),i,l);
+        i.type="number";
+        i.min=f.min;
+        i.max=f.max;
+        i.value=f.default;
+        state[f.id]=i.value;
+        i.oninput=()=>{state[f.id]=i.value;update();}
+        row.append(f.label,document.createElement("br"),i);
       }
       if(f.type==="checkbox"){
         const c=document.createElement("input");c.type="checkbox";
