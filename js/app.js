@@ -5,8 +5,12 @@ let cfg,state={};
 subscribe(c=>{if(c){cfg=c;render();}});
 
 async function init(){
- cfg=await loadConfig();
- if(cfg)render();
+ try {
+  cfg=await loadConfig();
+  if(cfg)render();
+ } catch(err) {
+  console.warn('Initial load failed, waiting for real-time subscription:', err);
+ }
 }
 init();
 
