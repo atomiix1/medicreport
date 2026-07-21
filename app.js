@@ -1,63 +1,68 @@
 
-let cfg,state={};
+const cfg={
+template:"Paciente de {{age}} años.\n\n{{symptoms}}",
+age:35,
+symptoms:[
+{id:"fever",label:"Fiebre",report:"Presenta fiebre."},
+{id:"cough",label:"Tos",report:"Presenta tos."}
+]};
+const state={age:35,checks:{}};
 
-fetch("config.json").then(r=>r.json()).then(c=>{cfg=c;render();update();});
-
-function render(){
- const sb=document.getElementById("sidebar");
- sb.innerHTML="";
- cfg.sections.forEach(sec=>{
-   const d=document.createElement("div");
-   d.className="section";
-   d.innerHTML=`<h3>${sec.title}</h3>`;
-   sec.fields.forEach(f=>{
-      const row=document.createElement("div");
-      row.className="field";
-      if(f.type==="select"){
-        const s=document.createElement("select");
-        f.options.forEach(o=>s.add(new Option(o.label,o.value)));
-        state[f.id]=s.value;
-        s.onchange=()=>{state[f.id]=s.value;update();}
-        row.append(f.label,document.createElement("br"),s);
-      }
-      if(f.type==="number"){
-        const i=document.createElement("input");
-        i.type="number";
-        i.min=f.min;
-        i.max=f.max;
-        i.value=f.default;
-        state[f.id]=i.value;
-        i.oninput=()=>{state[f.id]=i.value;update();}
-        row.append(f.label,document.createElement("br"),i);
-      }
-      if(f.type==="checkbox"){
-        const c=document.createElement("input");c.type="checkbox";
-        state[f.id]=false;
-        c.onchange=()=>{state[f.id]=c.checked;update();}
-        const lab=document.createElement("label");
-        lab.append(c," ",f.label);
-        row.append(lab);
-      }
-      d.append(row);
-   });
-   sb.append(d);
+function renderForm(){
+ const f=document.getElementById("form");
+ f.innerHTML="<h3>Información general</h3>";
+ const n=document.createElement("input");
+ n.type="number";n.value=state.age;
+ n.oninput=()=>{state.age=n.value;update()};
+ f.append("Edad",document.createElement("br"),n,document.createElement("hr"));
+ f.append("Síntomas",document.createElement("br"));
+ cfg.symptoms.forEach(s=>{
+   const c=document.createElement("input");
+   c.type="checkbox";
+   c.checked=!!state.checks[s.id];
+   c.onchange=()=>{state.checks[s.id]=c.checked;update();}
+   const l=document.createElement("label");
+   l.append(c," ",s.label);
+   f.append(l,document.createElement("br"));
  });
 }
+function renderTable(){
+ const tb=document.querySelector("#symptomTable tbody");
+ tb.innerHTML="";
+ cfg.symptoms.forEach((s,i)=>{
+  const tr=document.createElement("tr");
+  tr.innerHTML=`<td>${s.label}</td><td>${s.report}</td>`;
+  const td=document.createElement("td");
+  const e=document.createElement("button");
+  e.textContent="✏️";
+  e.onclick=()=>{
+    const nl=prompt("Nombre",s.label);
+    if(nl===null)return;
+    const nr=prompt("Texto generado",s.report);
+    if(nr===null)return;
+    s.label=nl;s.report=nr;
+    renderAll();
+  };
+  const d=document.createElement("button");
+  d.textContent="🗑️";
+  d.onclick=()=>{delete state.checks[s.id];cfg.symptoms.splice(i,1);renderAll();};
+  td.append(e,d);tr.append(td);tb.append(tr);
+ });
+}
+document.getElementById("addBtn").onclick=()=>{
+ const l=prompt("Nombre del síntoma");
+ if(!l)return;
+ const r=prompt("Texto generado");
+ if(r===null)return;
+ cfg.symptoms.push({id:"id"+Date.now(),label:l,report:r});
+ renderAll();
+};
 function update(){
- let txt=cfg.template;
- txt=txt.replace("{{gender}}",state.gender||"");
- txt=txt.replace("{{age}}",state.age||"");
- const symptoms=[];
- cfg.sections.flatMap(s=>s.fields).filter(f=>f.type==="checkbox").forEach(f=>{
-   if(state[f.id]) symptoms.push(f.report);
- });
- txt=txt.replace("{{symptoms}}",symptoms.length?symptoms.join("\n"):"Sin síntomas destacados.");
- document.getElementById("report").value=txt;
+ let txt=cfg.template.replace("{{age}}",state.age);
+ const arr=[];
+ cfg.symptoms.forEach(s=>{if(state.checks[s.id])arr.push("- "+s.report)});
+ txt=txt.replace("{{symptoms}}",arr.length?arr.join("\n"):"Sin síntomas destacados.");
+ report.value=txt;
 }
-document.addEventListener("click",e=>{
- if(e.target.id==="copyBtn"){
-   navigator.clipboard.writeText(document.getElementById("report").value);
-   document.getElementById("status").textContent="✔ Copiado";
-   setTimeout(()=>document.getElementById("status").textContent="",1200);
- }
-});
+function renderAll(){renderForm();renderTable();update();}
+renderAll();

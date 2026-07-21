@@ -1,21 +1,19 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Generador de informes</title>
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
+<title>Demo</title>
+<link rel="stylesheet" href="style.css"></head><body>
 <div class="container">
-  <aside id="sidebar"></aside>
-  <main>
-    <h2>Informe generado</h2>
-    <textarea id="report" readonly></textarea>
-    <button id="copyBtn">Copiar</button>
-    <span id="status"></span>
-  </main>
+<div class="left">
+<div id="form"></div>
+<hr>
+<h3>Configuración de síntomas</h3>
+<table id="symptomTable">
+<thead><tr><th>Nombre</th><th>Texto</th><th></th></tr></thead>
+<tbody></tbody></table>
+<button id="addBtn">+ Añadir síntoma</button>
 </div>
-<script src="app.js"></script>
-</body>
-</html>
+<div class="right">
+<h2>Informe</h2>
+<textarea id="report" readonly></textarea>
+</div></div>
+<script src="app.js"></script></body></html>
