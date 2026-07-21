@@ -146,6 +146,10 @@ function updateReport() {
 
 // Event listeners para botones
 document.getElementById("addSymptom").addEventListener("click", () => {
+  if (!config) {
+    alert("⏳ Esperando cargar la configuración...");
+    return;
+  }
   const name = prompt("Nombre del nuevo síntoma:");
   if (!name) return;
   
@@ -163,6 +167,10 @@ document.getElementById("addSymptom").addEventListener("click", () => {
 });
 
 document.getElementById("save").addEventListener("click", async () => {
+  if (!config) {
+    alert("⏳ Esperando cargar la configuración...");
+    return;
+  }
   try {
     await saveConfig(config);
     alert("✓ Cambios guardados correctamente");
