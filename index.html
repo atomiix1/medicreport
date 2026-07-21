@@ -1,27 +1,44 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MedicReport</title>
-<link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MedicReport - Generador de Informes Médicos</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div class="layout">
-<div class="left">
-<h2>Formulario</h2>
-<div id="form"></div>
-<hr>
-<h2>Editor de síntomas</h2>
-<div id="editor"></div>
-<button id="addSymptom">Añadir síntoma</button>
-<button id="save">Guardar cambios</button>
-</div>
-<div class="right">
-<h2>Informe</h2>
-<textarea id="report" readonly></textarea>
-</div>
-</div>
-<script type="module" src="js/app.js"></script>
+  <div class="container">
+    <header>
+      <h1>📋 MedicReport</h1>
+      <p>Generador de Informes Médicos Automáticos</p>
+    </header>
+
+    <div class="layout">
+      <div class="left-panel">
+        <section class="panel">
+          <h2>📝 Información del Paciente</h2>
+          <div id="form"></div>
+        </section>
+
+        <section class="panel">
+          <h2>✏️ Gestión de Síntomas</h2>
+          <div id="editor"></div>
+          <div class="button-group">
+            <button id="addSymptom" class="btn btn-primary">+ Añadir síntoma</button>
+            <button id="save" class="btn btn-success">💾 Guardar cambios</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="right-panel">
+        <section class="panel">
+          <h2>📄 Informe Generado</h2>
+          <textarea id="report" readonly placeholder="El informe aparecerá aquí..."></textarea>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>
