@@ -116,7 +116,7 @@ export function validate(state) {
   if (state.origin === "uci" && !clean(state.uciDays)) warnings.push("Indica los días de estancia en UCI.");
   if (!state.admissionDate) warnings.push("Falta la fecha de ingreso.");
   for (const s of assessment) {
-    const missing = s.items.filter(i => ["radio","number"].includes(i.type) && !clean(state.assessment[i.id]));
+    const missing = s.items.filter(i => i.required !== false && ["radio","number"].includes(i.type) && !clean(state.assessment[i.id]));
     if (missing.length) warnings.push(`Revisa ${s.title}: falta ${missing.map(x=>x.label).join(", ")}.`);
   }
   if (state.assessment.eva !== "" && state.assessment.eva !== undefined &&

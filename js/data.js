@@ -6,7 +6,7 @@ export const assessment = [
   ]},
   {id:"hemodinamico",title:"HEMODINÁMICO",items:[
     {id:"hemoStable",label:"HMDM estable",type:"radio",options:[["HMDM estable","HMDM estable"],["Tendencia a hipotensión","Tendencia a hipotensión"],["HTA","HTA"]],default:"HMDM estable"},
-    {id:"heartRate",label:"Frecuencia cardiaca",type:"radio",options:[["Tendencia a bradicardia","Tendencia a bradicardia"],["taquicardia","taquicardia"]]},
+    {id:"heartRate",label:"Frecuencia cardiaca (opcional)",type:"radio",required:false,options:[["Tendencia a bradicardia","Tendencia a bradicardia"],["taquicardia","taquicardia"]]},
     {id:"fluid",label:"Fluidoterapia",type:"text",placeholder:"Detalle de fluidoterapia"}
   ]},
   {id:"respiratorio",title:"RESPIRATORIO",items:[

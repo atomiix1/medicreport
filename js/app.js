@@ -13,26 +13,35 @@ function renderAssessment(){
   const root=$("assessmentSections");
   root.innerHTML=assessment.map(section=>`<div class="assessment-group"><h3>${section.title}</h3><div class="options-grid">${section.items.map(item=>renderItem(item)).join("")}</div></div>`).join("");
   root.querySelectorAll("[data-assessment]").forEach(el=>{
-    const {id,type,value}=el.dataset;
-    const change=()=>{
-      if(type==="multi"){
+    const id=el.dataset.assessment;
+    const type=el.dataset.type;
+    const value=el.value;
+    const handleChange=()=>{
+      if(type==="radio"){
+        if(el.checked)state.assessment[id]=value;
+      }else if(type==="check"){
+        state.assessment[id]=el.checked;
+      }else if(type==="multi"){
         const item=assessment.flatMap(s=>s.items).find(i=>i.id===id);
         let arr=state.assessment[id]||[];
         arr=el.checked?[...arr.filter(v=>v!==value),value]:arr.filter(v=>v!==value);
         if(item?.exclusiveValue){
-          if(el.checked && value===item.exclusiveValue){
-            arr=[item.exclusiveValue];
-          }else if(el.checked){
-            arr=arr.filter(v=>v!==item.exclusiveValue);
-          }
+          if(el.checked&&value===item.exclusiveValue)arr=[item.exclusiveValue];
+          else if(el.checked)arr=arr.filter(v=>v!==item.exclusiveValue);
         }
         state.assessment[id]=arr;
         syncExclusiveCheckboxes(id,item);
-      }else if(type==="check") state.assessment[id]=el.checked;
-      else state.assessment[id]=el.value;
+      }
       update();
     };
-    el.addEventListener(type==="number"||type==="text"?"input":"change",change);
+    if(type==="number"||type==="text"){
+      el.addEventListener("input",()=>{
+        state.assessment[id]=el.value;
+        update();
+      });
+    }else{
+      el.addEventListener("change",handleChange);
+    }
   });
 }
 function renderItem(item){
