@@ -22,7 +22,7 @@ export const assessment = [
   {id:"digestivo",title:"DIGESTIVO",items:[
     {id:"diet",label:"Dieta",type:"radio",options:[["Dieta BASAL","Dieta BASAL"],["CARDIO","CARDIO"],["CARDIOSALUDABLE","CARDIOSALUDABLE"],["CARDIO-DIABÉTICA","CARDIO-DIABÉTICA"],["DIABÉTICA","DIABÉTICA"],["BLANDA","BLANDA"],["LÍQUIDA","LÍQUIDA"],["de FÁCIL MASTICACIÓN","de FÁCIL MASTICACIÓN"],["de PROTECCIÓN GÁSTRICA","de PROTECCIÓN GÁSTRICA"],["de PROTECCIÓN HEPATOBILIAR","de PROTECCIÓN HEPATOBILIAR"],["CELÍACA","CELÍACA"],["ABSOLUTA","ABSOLUTA"]],default:"Dieta BASAL"},
     {id:"tolerance",label:"Buena tolerancia",type:"check",default:true},
-    {id:"nausea",label:"Síntomas digestivos",type:"multi",options:[["No náuseas ni vómitos","No náuseas ni vómitos"],["náuseas","náuseas"],["vómitos","vómitos"]],default:["No náuseas ni vómitos"]},
+    {id:"nausea",label:"Síntomas digestivos",type:"multi",options:[["No náuseas ni vómitos","No náuseas ni vómitos"],["náuseas","náuseas"],["vómitos","vómitos"]],default:["No náuseas ni vómitos"],exclusiveValue:"No náuseas ni vómitos"},
     {id:"glucose",label:"Control GD",type:"multi",options:[["DE","DE"],["CO","CO"],["CE","CE"]]},
     {id:"correction",label:"Pauta correctora",type:"radio",options:[["A","A"],["B","B"],["C","C"]]}
   ]},

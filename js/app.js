@@ -16,8 +16,18 @@ function renderAssessment(){
     const {id,type,value}=el.dataset;
     const change=()=>{
       if(type==="multi"){
-        const arr=state.assessment[id]||[];
-        state.assessment[id]=el.checked?[...arr,value]:arr.filter(v=>v!==value);
+        const item=assessment.flatMap(s=>s.items).find(i=>i.id===id);
+        let arr=state.assessment[id]||[];
+        arr=el.checked?[...arr.filter(v=>v!==value),value]:arr.filter(v=>v!==value);
+        if(item?.exclusiveValue){
+          if(el.checked && value===item.exclusiveValue){
+            arr=[item.exclusiveValue];
+          }else if(el.checked){
+            arr=arr.filter(v=>v!==item.exclusiveValue);
+          }
+        }
+        state.assessment[id]=arr;
+        syncExclusiveCheckboxes(id,item);
       }else if(type==="check") state.assessment[id]=el.checked;
       else state.assessment[id]=el.value;
       update();
@@ -26,12 +36,25 @@ function renderAssessment(){
   });
 }
 function renderItem(item){
+  let options="";
   if(item.type==="radio"||item.type==="multi"){
-    return item.options.map(([value,label])=>`<label class="assessment-option"><input data-assessment="${item.id}" data-type="${item.type}" data-value="${escapeAttr(value)}" type="${item.type==="radio"?"radio":"checkbox"}" name="a-${item.id}" value="${escapeAttr(value)}" ${item.type==="radio"?(state.assessment[item.id]===value?"checked":""):(state.assessment[item.id]||[]).includes(value)?"checked":""}><span>${label}</span></label>`).join("");
+    options=item.options.map(([value,label])=>`<label class="assessment-option"><input data-assessment="${item.id}" data-type="${item.type}" data-value="${escapeAttr(value)}" type="${item.type==="radio"?"radio":"checkbox"}" name="a-${item.id}" value="${escapeAttr(value)}" ${item.type==="radio"?(state.assessment[item.id]===value?"checked":""):(state.assessment[item.id]||[]).includes(value)?"checked":""}><span>${label}</span></label>`).join("");
+  }else if(item.type==="check"){
+    options=`<label class="assessment-option"><input data-assessment="${item.id}" data-type="check" type="checkbox" ${state.assessment[item.id]?"checked":""}><span>${item.label}</span></label>`;
+  }else if(item.type==="number"){
+    options=`<label class="assessment-option assessment-entry"><span>${item.label}</span><input data-assessment="${item.id}" data-type="number" type="number" min="${item.min}" max="${item.max}" value="${escapeAttr(state.assessment[item.id])}" placeholder="0–10"></label>`;
+  }else{
+    options=`<label class="assessment-option assessment-entry"><span>${item.label}</span><input data-assessment="${item.id}" data-type="text" type="text" value="${escapeAttr(state.assessment[item.id])}" placeholder="${item.placeholder}"></label>`;
   }
-  if(item.type==="check") return `<label class="assessment-option"><input data-assessment="${item.id}" data-type="check" type="checkbox" ${state.assessment[item.id]?"checked":""}><span>${item.label}</span></label>`;
-  if(item.type==="number") return `<label class="assessment-option"><span>${item.label}</span><input data-assessment="${item.id}" data-type="number" type="number" min="${item.min}" max="${item.max}" value="${escapeAttr(state.assessment[item.id])}" placeholder="0–10"></label>`;
-  return `<label class="assessment-option"><span>${item.label}</span><input data-assessment="${item.id}" data-type="text" type="text" value="${escapeAttr(state.assessment[item.id])}" placeholder="${item.placeholder}"></label>`;
+  const displayLabel=item.type==="check"||item.type==="number"||item.type==="text"?"":item.label;
+  return `<fieldset class="assessment-fieldset">${displayLabel?`<legend>${item.label}</legend>`:""}${options}</fieldset>`;
+}
+function syncExclusiveCheckboxes(id,item){
+  if(!item?.exclusiveValue)return;
+  const selected=state.assessment[id]||[];
+  document.querySelectorAll(`[data-assessment="${id}"][data-type="multi"]`).forEach(el=>{
+    el.checked=selected.includes(el.dataset.value);
+  });
 }
 function renderEvolution(){
   $("evolutionOptions").innerHTML=evolution.map(item=>`<label class="evolution-option"><input type="checkbox" data-evo-check="${item.id}"><span>${item.text}${item.field?`<span class="conditional hidden" id="cond-${item.id}"><label>${item.field.label}<input data-evo-value="${item.id}" type="${item.field.kind||"text"}" placeholder="${item.field.placeholder}"></label></span>`:""}</span></label>`).join("");
