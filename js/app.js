@@ -1,183 +1,98 @@
-import {loadConfig, saveConfig, subscribeToConfig} from "./database.js";
+import {assessment, evolution} from "./data.js";
+import {buildReport, validate} from "./generator.js";
 
-let config = null;
-let selectedSymptoms = {};
+const $ = id => document.getElementById(id);
+const state = {gender:"",age:"",origin:"",uciDays:"",admissionDate:"",contact:"",noRam:false,ramText:"",noIntolerances:false,intolerancesText:"",aapp:"",treatment:"",pcr:false,assessment:{},evolution:{},freeEvolution:""};
 
-async function init() {
-  try {
-    config = await loadConfig();
-    subscribeToConfig((updatedConfig) => {
-      config = updatedConfig;
-      render();
-    });
-    render();
-  } catch (err) {
-    console.error("Error loading config:", err);
-    alert("Error cargando la configuración: " + err.message);
+for (const section of assessment) for (const item of section.items) {
+  state.assessment[item.id] = item.default ?? (item.type === "multi" ? [] : item.type === "check" ? false : "");
+}
+for (const item of evolution) state.evolution[item.id] = {checked:false,value:""};
+
+function renderAssessment(){
+  const root=$("assessmentSections");
+  root.innerHTML=assessment.map(section=>`<div class="assessment-group"><h3>${section.title}</h3><div class="options-grid">${section.items.map(item=>renderItem(item)).join("")}</div></div>`).join("");
+  root.querySelectorAll("[data-assessment]").forEach(el=>{
+    const {id,type,value}=el.dataset;
+    const change=()=>{
+      if(type==="multi"){
+        const arr=state.assessment[id]||[];
+        state.assessment[id]=el.checked?[...arr,value]:arr.filter(v=>v!==value);
+      }else if(type==="check") state.assessment[id]=el.checked;
+      else state.assessment[id]=el.value;
+      update();
+    };
+    el.addEventListener(type==="number"||type==="text"?"input":"change",change);
+  });
+}
+function renderItem(item){
+  if(item.type==="radio"||item.type==="multi"){
+    return item.options.map(([value,label])=>`<label class="assessment-option"><input data-assessment="${item.id}" data-type="${item.type}" data-value="${escapeAttr(value)}" type="${item.type==="radio"?"radio":"checkbox"}" name="a-${item.id}" value="${escapeAttr(value)}" ${item.type==="radio"?(state.assessment[item.id]===value?"checked":""):(state.assessment[item.id]||[]).includes(value)?"checked":""}><span>${label}</span></label>`).join("");
   }
+  if(item.type==="check") return `<label class="assessment-option"><input data-assessment="${item.id}" data-type="check" type="checkbox" ${state.assessment[item.id]?"checked":""}><span>${item.label}</span></label>`;
+  if(item.type==="number") return `<label class="assessment-option"><span>${item.label}</span><input data-assessment="${item.id}" data-type="number" type="number" min="${item.min}" max="${item.max}" value="${escapeAttr(state.assessment[item.id])}" placeholder="0–10"></label>`;
+  return `<label class="assessment-option"><span>${item.label}</span><input data-assessment="${item.id}" data-type="text" type="text" value="${escapeAttr(state.assessment[item.id])}" placeholder="${item.placeholder}"></label>`;
 }
-
-function render() {
-  if (!config) return;
-  renderForm();
-  renderSymptomsList();
-  renderEditor();
-  updateReport();
+function renderEvolution(){
+  $("evolutionOptions").innerHTML=evolution.map(item=>`<label class="evolution-option"><input type="checkbox" data-evo-check="${item.id}"><span>${item.text}${item.field?`<span class="conditional hidden" id="cond-${item.id}"><label>${item.field.label}<input data-evo-value="${item.id}" type="${item.field.kind||"text"}" placeholder="${item.field.placeholder}"></label></span>`:""}</span></label>`).join("");
+  $("evolutionOptions").querySelectorAll("[data-evo-check]").forEach(el=>el.addEventListener("change",()=>{
+    const id=el.dataset.evoCheck;state.evolution[id].checked=el.checked;
+    $(`cond-${id}`)?.classList.toggle("hidden",!el.checked);update();
+  }));
+  $("evolutionOptions").querySelectorAll("[data-evo-value]").forEach(el=>el.addEventListener("input",()=>{
+    state.evolution[el.dataset.evoValue].value=el.value;update();
+  }));
 }
-
-function renderForm() {
-  const form = document.getElementById("form");
-  form.innerHTML = `
-    <div class="form-group">
-      <label>Edad:</label>
-      <input type="number" id="ageInput" value="${config.general.age}" min="0" max="150">
-    </div>
-    <div class="form-group">
-      <label>Género:</label>
-      <select id="genderInput">
-        <option value="M" ${config.general.gender === 'M' ? 'selected' : ''}>Masculino</option>
-        <option value="F" ${config.general.gender === 'F' ? 'selected' : ''}>Femenino</option>
-        <option value="O" ${config.general.gender === 'O' ? 'selected' : ''}>Otro</option>
-      </select>
-    </div>
-  `;
-  
-  document.getElementById("ageInput").addEventListener("change", (e) => {
-    config.general.age = parseInt(e.target.value);
-    updateReport();
-  });
-  
-  document.getElementById("genderInput").addEventListener("change", (e) => {
-    config.general.gender = e.target.value;
-    updateReport();
-  });
+function escapeAttr(v){return String(v??"").replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;").replaceAll(">","&gt;");}
+function bindFields(){
+  const fields=["gender","age","origin","uciDays","admissionDate","contact","ramText","intolerancesText","aapp","treatment","freeEvolution"];
+  fields.forEach(id=>$(id).addEventListener("input",()=>{state[id]=$(id).value;update();}));
+  ["noRam","noIntolerances","pcr"].forEach(id=>$(id).addEventListener("change",()=>{state[id]=$(id).checked;update();}));
+  $("origin").addEventListener("change",()=> $("uciDaysWrap").classList.toggle("hidden",state.origin!=="uci"));
+  document.querySelectorAll("[data-fill]").forEach(btn=>btn.addEventListener("click",()=>{
+    const id=btn.dataset.fill;$(id).value=btn.dataset.value;state[id]=btn.dataset.value;update();
+  }));
 }
-
-function renderSymptomsList() {
-  const form = document.getElementById("form");
-  form.innerHTML += `<h3>Síntomas</h3>`;
-  
-  config.symptoms.forEach(symptom => {
-    const div = document.createElement("div");
-    div.className = "symptom-item";
-    const isChecked = selectedSymptoms[symptom.id] || false;
-    div.innerHTML = `
-      <label>
-        <input type="checkbox" class="symptom-checkbox" data-id="${symptom.id}" ${isChecked ? 'checked' : ''}>
-        ${symptom.name}
-      </label>
-    `;
-    
-    div.querySelector(".symptom-checkbox").addEventListener("change", (e) => {
-      selectedSymptoms[symptom.id] = e.target.checked;
-      updateReport();
-    });
-    
-    form.appendChild(div);
-  });
+function update(){
+  const report=buildReport(state), checks=validate(state);
+  $("preview").textContent=report;
+  $("charCount").textContent=`${report.length} caracteres`;
+  $("previewStatus").textContent=checks.errors.length?"Revisar errores":checks.warnings.length?"Borrador":"Revisión pendiente";
+  $("previewStatus").classList.toggle("ready",!checks.errors.length&&!checks.warnings.length);
+  const box=$("validationSummary");
+  box.innerHTML=[...checks.errors.map(x=>`<div class="validation-item error">${x}</div>`),...checks.warnings.map(x=>`<div class="validation-item">${x}</div>`)].join("");
 }
-
-function renderEditor() {
-  const editor = document.getElementById("editor");
-  editor.innerHTML = `
-    <table class="symptoms-table">
-      <tr>
-        <th>Nombre</th>
-        <th>Descripción</th>
-        <th>Acciones</th>
-      </tr>
-      ${config.symptoms.map((s, i) => `
-        <tr>
-          <td><input type="text" class="symptom-name" data-id="${s.id}" value="${s.name}"></td>
-          <td><input type="text" class="symptom-desc" data-id="${s.id}" value="${s.description}"></td>
-          <td><button class="btn-delete" data-index="${i}">🗑️ Eliminar</button></td>
-        </tr>
-      `).join('')}
-    </table>
-  `;
-  
-  // Event listeners para editar síntomas
-  editor.querySelectorAll(".symptom-name").forEach(input => {
-    input.addEventListener("change", (e) => {
-      const symptom = config.symptoms.find(s => s.id === e.target.dataset.id);
-      if (symptom) {
-        symptom.name = e.target.value;
-      }
-    });
-  });
-  
-  editor.querySelectorAll(".symptom-desc").forEach(input => {
-    input.addEventListener("change", (e) => {
-      const symptom = config.symptoms.find(s => s.id === e.target.dataset.id);
-      if (symptom) {
-        symptom.description = e.target.value;
-      }
-    });
-  });
-  
-  editor.querySelectorAll(".btn-delete").forEach(btn => {
-    btn.addEventListener("click", (e) => {
-      const index = parseInt(e.target.dataset.index);
-      const symptomId = config.symptoms[index].id;
-      if (confirm("¿Eliminar este síntoma?")) {
-        config.symptoms.splice(index, 1);
-        delete selectedSymptoms[symptomId];
-        render();
-        saveConfig(config);
-      }
-    });
-  });
+function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2200);}
+async function copyReport(){
+  const checks=validate(state);
+  if(checks.errors.length){toast("Corrige los errores antes de copiar.");return;}
+  const text=buildReport(state);
+  try{
+    if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+    else {const area=document.createElement("textarea");area.value=text;document.body.append(area);area.select();document.execCommand("copy");area.remove();}
+    toast("Informe copiado. Revisa el pegado en el sistema de destino.");
+  }catch{toast("No se pudo acceder al portapapeles. Selecciona y copia la vista previa.");}
 }
-
-function updateReport() {
-  let report = config.template
-    .replace("{{age}}", config.general.age)
-    .replace("{{date}}", new Date().toLocaleDateString('es-ES'));
-  
-  const selectedList = config.symptoms
-    .filter(s => selectedSymptoms[s.id])
-    .map(s => `- ${s.name}: ${s.description}`)
-    .join("\n");
-  
-  report = report.replace("{{symptoms}}", selectedList || "Sin síntomas seleccionados");
-  
-  document.getElementById("report").value = report;
-}
-
-// Event listeners para botones
-document.getElementById("addSymptom").addEventListener("click", () => {
-  if (!config) {
-    alert("⏳ Esperando cargar la configuración...");
-    return;
-  }
-  const name = prompt("Nombre del nuevo síntoma:");
-  if (!name) return;
-  
-  const description = prompt("Descripción del síntoma:");
-  if (!description) return;
-  
-  config.symptoms.push({
-    id: "symptom_" + Date.now(),
-    name: name,
-    description: description || ""
+function clearAll(){
+  Object.assign(state,{gender:"",age:"",origin:"",uciDays:"",admissionDate:"",contact:"",noRam:false,ramText:"",noIntolerances:false,intolerancesText:"",aapp:"",treatment:"",pcr:false,freeEvolution:""});
+  for(const section of assessment) for(const item of section.items) state.assessment[item.id]=item.default ?? (item.type==="multi"?[]:item.type==="check"?false:"");
+  for(const item of evolution) state.evolution[item.id]={checked:false,value:""};
+  document.querySelectorAll("input,select,textarea").forEach(el=>{
+    if(el.dataset.assessment) {
+      const item=assessment.flatMap(s=>s.items).find(i=>i.id===el.dataset.assessment);
+      if(el.type==="radio") el.checked=state.assessment[item.id]===el.value;
+      else if(el.type==="checkbox"&&el.dataset.type==="multi") el.checked=state.assessment[item.id].includes(el.value);
+      else if(el.type==="checkbox") el.checked=state.assessment[item.id];
+      else el.value=state.assessment[item.id]??"";
+    } else if(el.dataset.evoCheck||el.dataset.evoValue) {el.checked=false;el.value="";}
+    else if(el.type==="checkbox") el.checked=false;
+    else el.value="";
   });
-  
-  render();
-  saveConfig(config);
-});
-
-document.getElementById("save").addEventListener("click", async () => {
-  if (!config) {
-    alert("⏳ Esperando cargar la configuración...");
-    return;
-  }
-  try {
-    await saveConfig(config);
-    alert("✓ Cambios guardados correctamente");
-  } catch (err) {
-    console.error("Error guardando:", err);
-    alert("Error al guardar: " + err.message);
-  }
-});
-
-init();
+  $("uciDaysWrap").classList.add("hidden");
+  document.querySelectorAll(".conditional").forEach(el=>el.classList.add("hidden"));
+  update();
+}
+renderAssessment();renderEvolution();bindFields();update();
+$("copyButton").addEventListener("click",copyReport);
+$("clearButton").addEventListener("click",()=>$("clearDialog").showModal());
+$("confirmClear").addEventListener("click",clearAll);

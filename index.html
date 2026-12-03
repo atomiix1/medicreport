@@ -1,44 +1,123 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MedicReport - Generador de Informes Médicos</title>
-  <link rel="stylesheet" href="css/style.css">
+  <meta name="theme-color" content="#f5f6fa">
+  <title>Generador de evolutivos de enfermería</title>
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>📋 MedicReport</h1>
-      <p>Generador de Informes Médicos Automáticos</p>
-    </header>
-
-    <div class="layout">
-      <div class="left-panel">
-        <section class="panel">
-          <h2>📝 Información del Paciente</h2>
-          <div id="form"></div>
-        </section>
-
-        <section class="panel">
-          <h2>✏️ Gestión de Síntomas</h2>
-          <div id="editor"></div>
-          <div class="button-group">
-            <button id="addSymptom" class="btn btn-primary">+ Añadir síntoma</button>
-            <button id="save" class="btn btn-success">💾 Guardar cambios</button>
-          </div>
-        </section>
-      </div>
-
-      <div class="right-panel">
-        <section class="panel">
-          <h2>📄 Informe Generado</h2>
-          <textarea id="report" readonly placeholder="El informe aparecerá aquí..."></textarea>
-        </section>
-      </div>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">HERRAMIENTA LOCAL</p>
+      <h1>Generador de evolutivos</h1>
+      <p class="subtitle">Completa los datos y revisa el texto antes de copiarlo al sistema hospitalario.</p>
     </div>
-  </div>
+    <div class="top-actions">
+      <button id="copyButton" class="primary">Copiar informe</button>
+      <button id="clearButton" class="secondary">Limpiar</button>
+    </div>
+  </header>
 
+  <main class="workspace">
+    <section class="form-panel" aria-label="Formulario del evolutivo">
+      <div id="validationSummary" class="validation" aria-live="polite"></div>
+
+      <section class="panel-section">
+        <div class="section-heading"><span class="step">01</span><div><h2>Introducción</h2><p>Datos generales y antecedentes.</p></div></div>
+        <div class="grid two">
+          <label>Sexo gramatical
+            <select id="gender" required>
+              <option value="">Seleccionar…</option><option value="m">Masculino</option><option value="f">Femenino</option>
+            </select>
+          </label>
+          <label>Edad
+            <input id="age" type="number" min="0" max="120" placeholder="Ej. 72">
+          </label>
+          <label>Procedencia
+            <select id="origin">
+              <option value="">Seleccionar…</option>
+              <option value="urgencias">URGENCIAS</option>
+              <option value="uci">UCI (tras X días)</option>
+              <option value="traslado">URGENCIAS (traslado de Consellería)</option>
+            </select>
+          </label>
+          <label id="uciDaysWrap" class="hidden">Días en UCI
+            <input id="uciDays" type="number" min="0" placeholder="Ej. 4">
+          </label>
+          <label>Fecha de ingreso
+            <input id="admissionDate" type="date">
+          </label>
+          <label>Contacto
+            <input id="contact" type="text" placeholder="Teléfono / persona de contacto">
+          </label>
+        </div>
+
+        <div class="subheading">RAM e intolerancias</div>
+        <div class="grid two">
+          <div class="field-box">
+            <label class="check-line"><input id="noRam" type="checkbox"> NO RAMc</label>
+            <label>RAM
+              <input id="ramText" type="text" placeholder="Descripción">
+            </label>
+          </div>
+          <div class="field-box">
+            <label class="check-line"><input id="noIntolerances" type="checkbox"> NO INTOLERANCIAS</label>
+            <label>INTOLERANCIAS
+              <input id="intolerancesText" type="text" placeholder="Descripción">
+            </label>
+          </div>
+        </div>
+        <div class="grid two">
+          <label>AAPP
+            <div class="input-with-action"><input id="aapp" type="text" placeholder="Antecedentes personales"><button type="button" class="inline-action" data-fill="aapp" data-value="No refiere AAPP.">No refiere</button></div>
+          </label>
+          <label>TTO HABITUAL
+            <div class="input-with-action"><input id="treatment" type="text" placeholder="Tratamiento habitual"><button type="button" class="inline-action" data-fill="treatment" data-value="No refiere TTO habitual.">No refiere</button></div>
+          </label>
+        </div>
+        <label class="check-line pcr"><input id="pcr" type="checkbox"> Incluir <strong>SI PCR: No RCP, no IOT, no UCI</strong></label>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-heading"><span class="step">02</span><div><h2>Valoración por necesidades</h2><p>Las ocho necesidades se incluyen siempre. Desmarca lo que no corresponda.</p></div></div>
+        <div id="assessmentSections"></div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-heading"><span class="step">03</span><div><h2>Plan</h2><p>Texto fijo de la plantilla original.</p></div></div>
+        <div class="fixed-plan">PLAN<br>-Control de constantes.<br>-Manejo del dolor.</div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-heading"><span class="step">04</span><div><h2>Evolución</h2><p>Selecciona únicamente las actuaciones realizadas.</p></div></div>
+        <div id="evolutionOptions" class="evolution-options"></div>
+        <label class="free-text">Texto libre adicional
+          <textarea id="freeEvolution" rows="3" placeholder="Añade aquí texto manual si lo necesitas…"></textarea>
+        </label>
+      </section>
+      <p class="privacy-note"><strong>Privacidad:</strong> esta versión no envía ni guarda los datos. Al cerrar o recargar la página se perderán.</p>
+    </section>
+
+    <aside class="preview-panel">
+      <div class="preview-header">
+        <div><p class="eyebrow">VISTA PREVIA</p><h2>Informe generado</h2></div>
+        <span id="previewStatus" class="status">Borrador</span>
+      </div>
+      <div id="preview" class="report-preview" aria-live="polite"></div>
+      <div class="preview-footer"><span id="charCount">0 caracteres</span><span>Revisa el contenido antes de copiarlo.</span></div>
+    </aside>
+  </main>
+
+  <dialog id="clearDialog">
+    <form method="dialog">
+      <h2>¿Limpiar el formulario?</h2>
+      <p>Se borrarán todos los datos introducidos en esta sesión.</p>
+      <div class="dialog-actions"><button value="cancel" class="secondary">Cancelar</button><button id="confirmClear" value="confirm" class="danger">Limpiar formulario</button></div>
+    </form>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
